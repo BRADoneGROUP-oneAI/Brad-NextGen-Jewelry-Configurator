@@ -218,7 +218,7 @@ export default function Diamond() {
                 <s-url-field
                   label="Photo link"
                   name="image"
-                  details="A drawing of the shape shows when this is blank"
+                  details="Upload the photo under Content > Files in Shopify and paste its link. Otherwise shoppers see a drawing of the shape"
                   value={value("image")}
                   error={errors.image}
                 />

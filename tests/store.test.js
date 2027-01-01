@@ -626,3 +626,22 @@ test("every table is closed to Supabase's public API", async () => {
     WHERE relkind = 'r' AND relnamespace = 'public'::regnamespace AND NOT relrowsecurity`;
   assert.deepEqual(open, []);
 });
+
+test("shoppers only get photos hosted by Shopify", async () => {
+  const { shop } = await setUp();
+  const hosted = "https://cdn.shopify.com/s/files/1/a.jpg";
+  await importStones(shop, [
+    stone({ sku: "A", cost: 1000, image: hosted }),
+    stone({ sku: "B", cost: 2000, image: "https://photos.example.com/b.jpg" }),
+    stone({
+      sku: "C",
+      cost: 3000,
+      image: "https://cdn.shopify.com.example.com/c.jpg",
+    }),
+  ]);
+  const { items } = await storefront.listStones(SHOP, query());
+  assert.deepEqual(
+    items.map(({ image }) => image),
+    [hosted, "", ""],
+  );
+});

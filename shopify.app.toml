@@ -17,6 +17,11 @@ automatically_update_urls_on_dev = false
 # write_app_proxy: diamond search on the storefront
 scopes = "read_locations,write_app_proxy,write_inventory,write_products,write_publications,write_validations"
 
+[network_access]
+# The storefront code talks only to the store's own address (app proxy, products
+# and cart) and shows only photos hosted by Shopify, so no other server is used.
+allowed_sources = []
+
 [app_proxy]
 url = "/proxy"
 prefix = "apps"

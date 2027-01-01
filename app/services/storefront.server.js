@@ -30,6 +30,11 @@ const publicRing = (ring) => ({
   maxCarat: ring.maxCarat,
 });
 
+// shopify.app.toml declares that the storefront contacts no outside servers, so
+// a photo on another site is left out and the shape's drawing shows instead.
+const shopifyImage = (url) =>
+  url.startsWith("https://cdn.shopify.com/") ? url : "";
+
 const publicStone = (stone) => ({
   id: stone.id,
   origin: stone.origin,
@@ -41,7 +46,7 @@ const publicStone = (stone) => ({
   lab: stone.lab,
   certificate: stone.certificate,
   certificateUrl: stone.certificateUrl,
-  image: stone.image,
+  image: shopifyImage(stone.image),
   price: stone.price,
   madeToOrder: stone.quantity === null,
 });
