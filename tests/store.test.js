@@ -138,7 +138,7 @@ test("adding a ring reads every variant and its metal", async () => {
   );
   assert.equal(ring.priceMode, "shopify");
   assert.equal(ring.ready, false);
-  assert.match(ring.problem, /shapes/);
+  assert.match(ring.problem, /which diamonds fit/);
   assert.deepEqual(
     rings
       .variantGroups(ring.variants)
@@ -644,4 +644,71 @@ test("shoppers only get photos hosted by Shopify", async () => {
     items.map(({ image }) => image),
     [hosted, "", ""],
   );
+});
+
+test("opening an unchanged ring writes no variants, and a change is one statement", async () => {
+  // Names whose order Postgres changes when it saves them
+  const options = (size) => ({
+    Purity: "9KT",
+    "Ring Size": size,
+    "Metal Colour": "Yellow",
+    A: "1",
+  });
+  const { store } = await setUp({
+    products: [
+      {
+        id: 1,
+        title: "Big",
+        variants: Array.from({ length: 126 }, (_, i) => ({
+          id: 1000 + i,
+          price: 10 + i,
+          options: options(String(i)),
+        })),
+      },
+    ],
+  });
+  const stamp = () =>
+    db.$queryRaw`SELECT COUNT(DISTINCT xmin::text)::int AS writes, MAX(xmin::text::bigint)::text AS last FROM "RingVariant" WHERE "shop" = ${SHOP}`;
+  const sync = () =>
+    rings.syncRing({ shop: SHOP, gql: store.gql, productId: ID });
+  const before = await stamp();
+  await sync();
+  assert.deepEqual(await stamp(), before);
+  for (const row of store.products.get(ID).variants) row.price = "999.00";
+  const ring = await sync();
+  assert.equal(ring.variants.length, 126);
+  assert.ok(
+    ring.variants.every(
+      ({ price, options: saved }) => price === 999 && saved.Purity === "9KT",
+    ),
+  );
+  assert.equal((await stamp())[0].writes, 1);
+});
+
+test("a ring not on the online store is not for sale", async () => {
+  const { store } = await setUp();
+  const sellable = async () => (
+    await rings.syncRing({ shop: SHOP, gql: store.gql, productId: ID }),
+    (await rings.findRing(SHOP, ID)).sellable
+  );
+  assert.equal(await sellable(), true);
+  store.products.get(ID).publishedOnPublication = false;
+  assert.equal(await sellable(), false);
+});
+
+test("one ring's diamonds can be copied to rings not set up yet", async () => {
+  const { store } = await setUp();
+  await saveRing(store, { priceMode: "shopify" });
+  const from = { shapes: ["pear"], minCarat: 0.5, maxCarat: 1 };
+  assert.equal(await rings.copyFit({ shop: SHOP, gql: store.gql, from }), 1);
+  const other = await rings.findRing(SHOP, "gid://shopify/Product/2");
+  assert.deepEqual(
+    [other.shapes, other.minCarat, other.ready],
+    [["pear"], 0.5, true],
+  );
+  assert.deepEqual(
+    store.products.get(other.productId).metafields.ring_setting,
+    from,
+  );
+  assert.deepEqual((await rings.findRing(SHOP, ID)).shapes, ["round", "oval"]);
 });

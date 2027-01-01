@@ -88,15 +88,21 @@ export default function Home() {
   const steps = [
     {
       done: data.pricingSaved,
-      title: "Check your pricing",
-      text: "Set your diamond markup and tax. If this app prices your rings too, set your gold rate and making charges.",
+      title: "Check your diamond pricing",
+      text: "Set your markup and tax, then save, even if nothing needs to change.",
       action: <s-button href="/app/pricing">Open pricing</s-button>,
     },
     {
       done: data.liveRings > 0,
-      title: "Add your ring settings",
-      text: "Pick products from your store, then say which diamonds each one holds.",
-      action: <s-button href="/app/rings">Add rings</s-button>,
+      title: data.rings ? "Finish setting up your rings" : "Add your rings",
+      text: data.rings
+        ? "Your rings are added but shoppers can't see them yet. Open each one and choose which diamonds fit it."
+        : "Pick the rings you sell without a centre diamond, then choose which diamonds fit each one.",
+      action: (
+        <s-button href="/app/rings">
+          {data.rings ? "Open rings" : "Add rings"}
+        </s-button>
+      ),
     },
     {
       done: data.diamonds > 0,
@@ -138,6 +144,7 @@ export default function Home() {
     },
   ];
   const left = steps.filter((step) => !step.done).length;
+  const next = steps.find((step) => !step.done);
 
   return (
     <s-page heading="Ring builder">
@@ -161,6 +168,10 @@ export default function Home() {
       {left ? (
         <s-section heading="Get started">
           <s-stack gap="base">
+            <s-paragraph>
+              Shoppers choose a ring and a diamond that fits it, and buy both
+              together. Finish these steps to open it in your store.
+            </s-paragraph>
             <s-text color="subdued">
               {steps.length - left} of {steps.length} steps done
             </s-text>
@@ -178,7 +189,7 @@ export default function Home() {
                   />
                   <s-stack gap="small-200">
                     <s-heading>{step.title}</s-heading>
-                    {step.done ? null : (
+                    {step !== next ? null : (
                       <>
                         <s-text color="subdued">{step.text}</s-text>
                         <s-stack direction="inline">{step.action}</s-stack>

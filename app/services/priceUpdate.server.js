@@ -197,16 +197,19 @@ async function updateRing({ shop, gql, ring, rates, settings }) {
       for (const { variant } of hit) refused.set(variant.variantId, message);
     }
   }
-  await db.$transaction(
-    priced
-      .filter(({ variant }) => !refused.has(variant.variantId))
-      .map(({ variant, price, rows }) =>
-        db.ringVariant.updateMany({
-          where: { shop, variantId: variant.variantId },
-          data: { price, breakdown: rows },
-        }),
-      ),
-  );
+  const saved = priced
+    .filter(({ variant }) => !refused.has(variant.variantId))
+    .map(({ variant, price, rows }) => ({
+      variantId: variant.variantId,
+      price,
+      breakdown: rows,
+    }));
+  if (saved.length)
+    await db.$executeRaw`
+      UPDATE "RingVariant" AS v SET "price" = n."price", "breakdown" = n."breakdown"
+      FROM jsonb_to_recordset(${JSON.stringify(saved)}::jsonb) AS n(
+        "variantId" text, "price" float8, "breakdown" jsonb)
+      WHERE v."shop" = ${shop} AND v."variantId" = n."variantId"`;
   await refreshRing(shop, ring.productId);
   return {
     updated: changed.length - refused.size,

@@ -14,10 +14,12 @@ import {
 } from "../components/ui";
 import { SHAPES, capital } from "../lib/gems";
 import { METAL_CHOICES } from "../lib/metals";
-import { formatMoney } from "../lib/numbers";
+import { formatMoney, plural } from "../lib/numbers";
+import db from "../db.server";
 import { appContext } from "../services/context.server";
 import { currentRates, updateSoon } from "../services/priceUpdate.server";
 import {
+  copyFit,
   findRing,
   parseRing,
   priceVariant,
@@ -55,6 +57,13 @@ export const loader = async ({ request, params }) => {
     currency: shop.currency,
     makingUnit: shop.settings.makingUnit,
     making: shop.settings.making,
+    unset: await db.ring.count({
+      where: {
+        shop: shop.shop,
+        shapes: { isEmpty: true },
+        productId: { not: ring.productId },
+      },
+    }),
     waiting: ring.problem?.startsWith("Waiting") ?? false,
     ring: {
       title: ring.title,
@@ -97,12 +106,18 @@ export const action = async ({ request, params }) => {
   if (Object.keys(errors).length)
     return { errors, problem: "Fix the fields marked below, then save again." };
   await saveRing({ ...target, data, groups });
+  const others = form.get("copy")
+    ? await copyFit({ shop: shop.shop, gql, from: data })
+    : 0;
   if (data.priceMode === "formula") await updateSoon({ shop: shop.shop, gql });
-  return { ok: true, toast: "Ring saved" };
+  return {
+    ok: true,
+    toast: others ? `${plural(others + 1, "ring")} saved` : "Ring saved",
+  };
 };
 
 export default function Ring() {
-  const { id, ring, groups, currency, makingUnit, making, waiting } =
+  const { id, ring, groups, currency, makingUnit, making, waiting, unset } =
     useLoaderData();
   const remover = useFetcher();
   const [mode, setMode] = useState(ring.priceMode);
@@ -141,8 +156,12 @@ export default function Ring() {
       >
         {(errors) => (
           <>
-            <s-section heading="Diamonds it holds">
+            <s-section heading="Which diamonds fit this ring?">
               <s-stack gap="base">
+                <s-text color="subdued">
+                  Shoppers who choose this ring only see diamonds with these
+                  shapes and sizes.
+                </s-text>
                 <s-stack direction="inline" gap="small-200" alignItems="center">
                   <s-switch
                     name="visible"
@@ -152,7 +171,7 @@ export default function Ring() {
                   <RingBadge ring={ring} />
                 </s-stack>
                 <s-stack gap="small-200">
-                  <s-text type="strong">Shapes</s-text>
+                  <s-text type="strong">Diamond shapes</s-text>
                   <s-grid
                     gridTemplateColumns="repeat(auto-fit, minmax(120px, 1fr))"
                     gap="small-200"
@@ -173,7 +192,8 @@ export default function Ring() {
                 </s-stack>
                 <Fields>
                   <NumberInput
-                    label="Smallest diamond"
+                    label="Smallest diamond that fits"
+                    placeholder="0.50"
                     name="minCarat"
                     suffix="ct"
                     step={0.1}
@@ -181,7 +201,8 @@ export default function Ring() {
                     error={errors.minCarat}
                   />
                   <NumberInput
-                    label="Largest diamond"
+                    label="Largest diamond that fits"
+                    placeholder="2.00"
                     name="maxCarat"
                     suffix="ct"
                     step={0.1}
@@ -189,6 +210,13 @@ export default function Ring() {
                     error={errors.maxCarat}
                   />
                 </Fields>
+                {unset ? (
+                  <s-checkbox
+                    name="copy"
+                    value="yes"
+                    label={`Use the same diamonds for ${unset === 1 ? "the other ring" : `the other ${unset} rings`} not set up yet`}
+                  />
+                ) : null}
               </s-stack>
             </s-section>
 
@@ -206,8 +234,9 @@ export default function Ring() {
                 </Select>
                 {mode === "shopify" ? (
                   <s-text color="subdued">
-                    This app won&apos;t change the price. Choose this if another
-                    app already updates it.
+                    Your gold rate app, or you, set the price in Shopify. This
+                    app never changes it. The price must not include the centre
+                    diamond, because shoppers pay for that separately.
                   </s-text>
                 ) : (
                   <s-text color="subdued">

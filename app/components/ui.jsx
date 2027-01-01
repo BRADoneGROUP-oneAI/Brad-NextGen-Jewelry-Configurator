@@ -221,7 +221,14 @@ export function DeleteButton({ id, label, heading, children, onConfirm }) {
 }
 
 export function RingBadge({ ring }) {
-  if (ring.problem) return <s-badge tone="warning">Needs details</s-badge>;
+  if (ring.problem)
+    return (
+      <s-badge tone="warning">
+        {ring.fits === "" || ring.shapes?.length === 0
+          ? "Choose diamonds"
+          : "Needs details"}
+      </s-badge>
+    );
   if (!ring.visible) return <s-badge>Hidden</s-badge>;
   if (!ring.sellable) return <s-badge tone="info">Not for sale</s-badge>;
   return <s-badge tone="success">Showing</s-badge>;

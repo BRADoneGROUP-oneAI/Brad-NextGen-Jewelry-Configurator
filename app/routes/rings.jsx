@@ -115,6 +115,12 @@ export default function Rings() {
           </s-button>
         </s-banner>
       ) : null}
+      {rings.some((ring) => ring.problem) ? (
+        <s-banner tone="info" heading="Some rings need one more step">
+          Open a ring and choose which diamonds fit it. You can copy the same
+          choice to your other rings.
+        </s-banner>
+      ) : null}
       {rings.length ? (
         <s-section padding="none" accessibilityLabel="Rings">
           <s-table
@@ -127,7 +133,7 @@ export default function Rings() {
             <s-table-header-row>
               <s-table-header listSlot="primary">Ring</s-table-header>
               <s-table-header>Status</s-table-header>
-              <s-table-header>Holds</s-table-header>
+              <s-table-header>Diamonds that fit</s-table-header>
               <s-table-header format="numeric">Price</s-table-header>
             </s-table-header-row>
             <s-table-body>

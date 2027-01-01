@@ -168,7 +168,8 @@ export const repriceDiamonds = (shop, settings) => db.$executeRaw`
 
 const places = new Map();
 
-async function findPlaces(shop, gql) {
+// The store's Online Store channel and first location, remembered for a while.
+export async function findPlaces(shop, gql) {
   const saved = places.get(shop);
   if (saved && Date.now() - saved.at < 600000) return saved;
   const data = await gql(PLACES);

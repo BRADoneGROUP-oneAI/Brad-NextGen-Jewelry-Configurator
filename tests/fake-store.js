@@ -26,7 +26,7 @@ export function createFakeStore({ currency = "INR", products = [] } = {}) {
       handle:
         product.handle ?? product.title.toLowerCase().replaceAll(" ", "-"),
       status: "ACTIVE",
-      onlineStoreUrl: "https://test.myshopify.com/x",
+      publishedOnPublication: true,
       metafields: {},
       variants: product.variants.map(variant),
     });

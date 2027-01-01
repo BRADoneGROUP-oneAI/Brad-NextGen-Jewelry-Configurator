@@ -1,17 +1,19 @@
+import { isDeepStrictEqual } from "node:util";
 import db from "../db.server.js";
 import { detectMetal, isMetalKey, ringSize } from "../lib/metals.js";
 import { SHAPES } from "../lib/gems.js";
 import { toNumber } from "../lib/numbers.js";
 import { priceSetting, weightAtSize } from "../lib/pricing.js";
+import { findPlaces } from "./diamonds.server.js";
 
 const PRODUCT = `#graphql
-  query SettingProduct($id: ID!, $after: String) {
+  query SettingProduct($id: ID!, $after: String, $channel: ID!) {
     product(id: $id) {
       id
       title
       handle
       status
-      onlineStoreUrl
+      publishedOnPublication(publicationId: $channel)
       media(first: 2) { nodes { preview { image { url } } } }
       variants(first: 250, after: $after) {
         nodes {
@@ -44,11 +46,13 @@ export const productGid = (id) =>
   String(id).startsWith("gid://") ? String(id) : `gid://shopify/Product/${id}`;
 export const numericId = (gid) => String(gid).split("/").pop();
 
-async function readProduct(gql, id) {
+async function readProduct({ shop, gql, id }) {
+  // Not onlineStoreUrl: that is empty while a store has a password
+  const { publicationId: channel } = await findPlaces(shop, gql);
   let product = null;
   let after = null;
   do {
-    const page = (await gql(PRODUCT, { id, after })).product;
+    const page = (await gql(PRODUCT, { id, after, channel })).product;
     if (!page) return null;
     if (product) product.variants.push(...page.variants.nodes);
     else product = { ...page, variants: page.variants.nodes };
@@ -73,9 +77,9 @@ export function priceVariant(ring, variant, context) {
 
 // What a shopper can't do without. Returns null when the ring can be shown.
 export function ringProblem(ring) {
-  if (!ring.shapes.length) return "Choose the diamond shapes it holds";
+  if (!ring.shapes.length) return "Choose which diamonds fit it";
   if (ring.minCarat === null || ring.maxCarat === null)
-    return "Add the carat range it holds";
+    return "Add the smallest and largest diamond that fit it";
   if (ring.priceMode !== "formula") return null;
   const missing = ring.variants.filter(
     (variant) =>
@@ -112,10 +116,13 @@ export async function refreshRing(shop, productId) {
   return { ...ring, ...data };
 }
 
+const pick = (row, like) =>
+  Object.fromEntries(Object.keys(like).map((key) => [key, row[key]]));
+
 // Copies a product's details from Shopify. Keeps what the merchant typed.
 // Removes the ring when its product is gone.
 export async function syncRing({ shop, gql, productId, create = false }) {
-  const product = await readProduct(gql, productId);
+  const product = await readProduct({ shop, gql, id: productId });
   const key = { shop_productId: { shop, productId } };
   if (!product) {
     await db.ring.deleteMany({ where: { shop, productId } });
@@ -128,7 +135,7 @@ export async function syncRing({ shop, gql, productId, create = false }) {
     image2: product.media.nodes[1]?.preview?.image?.url ?? null,
     sellable:
       ["ACTIVE", "UNLISTED"].includes(product.status) &&
-      Boolean(product.onlineStoreUrl) &&
+      product.publishedOnPublication &&
       product.variants.some((variant) => variant.availableForSale),
   };
   if (create)
@@ -170,6 +177,7 @@ export async function syncRing({ shop, gql, productId, create = false }) {
     }),
   ];
   const fresh = [];
+  const changed = [];
   product.variants.forEach((variant, position) => {
     const options = Object.fromEntries(
       variant.selectedOptions.map(({ name, value }) => [name, value]),
@@ -190,18 +198,19 @@ export async function syncRing({ shop, gql, productId, create = false }) {
         metal: detectMetal(options),
         ...details,
       });
-    else if (
-      Object.keys(details).some(
-        (key) => JSON.stringify(details[key]) !== JSON.stringify(old[key]),
-      )
-    )
-      writes.push(
-        db.ringVariant.updateMany({
-          where: { shop, variantId: variant.id },
-          data: details,
-        }),
-      );
+    else if (!isDeepStrictEqual(details, pick(old, details)))
+      changed.push({ variantId: variant.id, ...details });
   });
+  // One statement however many variants there are: a ring often has over 100
+  if (changed.length)
+    writes.push(db.$executeRaw`
+      UPDATE "RingVariant" AS v SET
+        "title" = n."title", "options" = n."options", "position" = n."position",
+        "price" = n."price", "available" = n."available"
+      FROM jsonb_to_recordset(${JSON.stringify(changed)}::jsonb) AS n(
+        "variantId" text, "title" text, "options" jsonb, "position" int,
+        "price" float8, "available" boolean)
+      WHERE v."shop" = ${shop} AND v."variantId" = n."variantId"`);
   if (fresh.length)
     writes.push(
       db.ringVariant.createMany({ data: fresh, skipDuplicates: true }),
@@ -357,6 +366,25 @@ export async function saveRing({ shop, gql, productId, data, groups }) {
     ),
   ]);
   return refreshRing(shop, productId);
+}
+
+// Gives every ring that has no diamonds set yet the same ones as this ring.
+export async function copyFit({ shop, gql, from }) {
+  const rings = await db.ring.findMany({
+    where: { shop, shapes: { isEmpty: true } },
+    select: { productId: true, visible: true, priceMode: true },
+    take: 500,
+  });
+  const { shapes, minCarat, maxCarat } = from;
+  for (const { productId, ...ring } of rings)
+    await saveRing({
+      shop,
+      gql,
+      productId,
+      data: { ...ring, shapes, minCarat, maxCarat },
+      groups: [],
+    });
+  return rings.length;
 }
 
 export async function removeRing({ shop, gql, productId }) {
