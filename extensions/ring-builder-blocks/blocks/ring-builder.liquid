@@ -1,0 +1,273 @@
+{%- liquid
+  assign ring_sizes = block.settings.ring_sizes | split: ','
+-%}
+<ring-builder
+  class="rb"
+  style="--rb-accent-setting: {{ block.settings.accent }}; --rb-on-accent-setting: {{ block.settings.on_accent }}; --rb-radius: {{ block.settings.radius }}px; --rb-width: {{ block.settings.width }}px"
+  {{ block.shopify_attributes }}
+>
+  {%- render 'ring-builder-shapes' -%}
+  {%- if block.settings.heading != blank or block.settings.text != blank -%}
+    <div class="rb-intro">
+      {%- if block.settings.heading != blank -%}<h2 class="rb-h1">{{ block.settings.heading | escape }}</h2>{%- endif -%}
+      {%- if block.settings.text != blank -%}<p class="rb-muted">{{ block.settings.text }}</p>{%- endif -%}
+    </div>
+  {%- endif -%}
+  <nav class="rb-steps" aria-label="{{ 'builder.steps_label' | t | escape }}" data-steps hidden></nav>
+  <div class="rb-view" data-view aria-busy="true"><p class="rb-muted rb-empty">{{ 'builder.loading' | t }}</p></div>
+  <p class="rb-visually-hidden" role="status" data-status></p>
+  <noscript><p class="rb-empty">{{ 'builder.no_script' | t }}</p></noscript>
+  <script type="application/json" data-config>
+    {
+      "root": {{ routes.root_url | json }},
+      "proxy": {{ block.settings.proxy | default: '/apps/ring-builder' | json }},
+      "start": {{ block.settings.start_with | json }},
+      "afterAdd": {{ block.settings.after_add | json }},
+      "sizeGuide": {{ block.settings.size_guide | json }},
+      "sizes": {{ ring_sizes | json }},
+      "moneyFormat": {{ shop.money_format | json }},
+      "currency": {{ cart.currency.iso_code | json }},
+      "shopCurrency": {{ shop.currency | json }},
+      "designMode": {{ request.design_mode | json }},
+      "text": {
+        "steps_label": {{ 'builder.steps_label' | t | json }},
+        "loading": {{ 'builder.loading' | t | json }},
+        "no_script": {{ 'builder.no_script' | t | json }},
+        "step_setting": {{ 'builder.step_setting' | t | json }},
+        "step_stone": {{ 'builder.step_stone' | t | json }},
+        "step_complete": {{ 'builder.step_complete' | t | json }},
+        "hint_setting": {{ 'builder.hint_setting' | t | json }},
+        "hint_stone": {{ 'builder.hint_stone' | t | json }},
+        "hint_complete": {{ 'builder.hint_complete' | t | json }},
+        "change": {{ 'builder.change' | t | json }},
+        "start_title": {{ 'builder.start_title' | t | json }},
+        "start_setting": {{ 'builder.start_setting' | t | json }},
+        "start_setting_text": {{ 'builder.start_setting_text' | t | json }},
+        "start_stone": {{ 'builder.start_stone' | t | json }},
+        "start_stone_text": {{ 'builder.start_stone_text' | t | json }},
+        "choose_setting": {{ 'builder.choose_setting' | t | json }},
+        "choose_stone": {{ 'builder.choose_stone' | t | json }},
+        "settings_for": {{ 'builder.settings_for' | t | json }},
+        "stones_for": {{ 'builder.stones_for' | t | json }},
+        "count_settings": {{ 'builder.count_settings' | t | json }},
+        "count_setting": {{ 'builder.count_setting' | t | json }},
+        "count_stones": {{ 'builder.count_stones' | t | json }},
+        "count_stone": {{ 'builder.count_stone' | t | json }},
+        "sort_by": {{ 'builder.sort_by' | t | json }},
+        "sort_featured": {{ 'builder.sort_featured' | t | json }},
+        "sort_price_asc": {{ 'builder.sort_price_asc' | t | json }},
+        "sort_price_desc": {{ 'builder.sort_price_desc' | t | json }},
+        "sort_carat_asc": {{ 'builder.sort_carat_asc' | t | json }},
+        "sort_carat_desc": {{ 'builder.sort_carat_desc' | t | json }},
+        "show_more": {{ 'builder.show_more' | t | json }},
+        "from": {{ 'builder.from' | t | json }},
+        "filters": {{ 'builder.filters' | t | json }},
+        "clear_filters": {{ 'builder.clear_filters' | t | json }},
+        "min": {{ 'builder.min' | t | json }},
+        "max": {{ 'builder.max' | t | json }},
+        "shape": {{ 'builder.shape' | t | json }},
+        "carat": {{ 'builder.carat' | t | json }},
+        "price": {{ 'builder.price' | t | json }},
+        "color": {{ 'builder.color' | t | json }},
+        "clarity": {{ 'builder.clarity' | t | json }},
+        "cut": {{ 'builder.cut' | t | json }},
+        "origin": {{ 'builder.origin' | t | json }},
+        "certificate": {{ 'builder.certificate' | t | json }},
+        "availability": {{ 'builder.availability' | t | json }},
+        "made_to_order": {{ 'builder.made_to_order' | t | json }},
+        "in_stock": {{ 'builder.in_stock' | t | json }},
+        "origin_natural": {{ 'builder.origin_natural' | t | json }},
+        "origin_lab": {{ 'builder.origin_lab' | t | json }},
+        "shape_round": {{ 'builder.shape_round' | t | json }},
+        "shape_oval": {{ 'builder.shape_oval' | t | json }},
+        "shape_princess": {{ 'builder.shape_princess' | t | json }},
+        "shape_cushion": {{ 'builder.shape_cushion' | t | json }},
+        "shape_emerald": {{ 'builder.shape_emerald' | t | json }},
+        "shape_pear": {{ 'builder.shape_pear' | t | json }},
+        "shape_marquise": {{ 'builder.shape_marquise' | t | json }},
+        "shape_radiant": {{ 'builder.shape_radiant' | t | json }},
+        "shape_asscher": {{ 'builder.shape_asscher' | t | json }},
+        "shape_heart": {{ 'builder.shape_heart' | t | json }},
+        "stone_name": {{ 'builder.stone_name' | t | json }},
+        "stone_title": {{ 'builder.stone_title' | t | json }},
+        "all_settings": {{ 'builder.all_settings' | t | json }},
+        "all_stones": {{ 'builder.all_stones' | t | json }},
+        "fits": {{ 'builder.fits' | t | json }},
+        "ring_size": {{ 'builder.ring_size' | t | json }},
+        "size_guide": {{ 'builder.size_guide' | t | json }},
+        "select_option": {{ 'builder.select_option' | t | json }},
+        "select_first": {{ 'builder.select_first' | t | json }},
+        "choose_this_setting": {{ 'builder.choose_this_setting' | t | json }},
+        "choose_this_stone": {{ 'builder.choose_this_stone' | t | json }},
+        "sold_out": {{ 'builder.sold_out' | t | json }},
+        "view_certificate": {{ 'builder.view_certificate' | t | json }},
+        "show_image": {{ 'builder.show_image' | t | json }},
+        "your_ring": {{ 'builder.your_ring' | t | json }},
+        "change_setting": {{ 'builder.change_setting' | t | json }},
+        "change_stone": {{ 'builder.change_stone' | t | json }},
+        "total": {{ 'builder.total' | t | json }},
+        "breakdown": {{ 'builder.breakdown' | t | json }},
+        "row_metal": {{ 'builder.row_metal' | t | json }},
+        "row_side": {{ 'builder.row_side' | t | json }},
+        "row_making": {{ 'builder.row_making' | t | json }},
+        "row_tax": {{ 'builder.row_tax' | t | json }},
+        "add": {{ 'builder.add' | t | json }},
+        "adding": {{ 'builder.adding' | t | json }},
+        "add_note": {{ 'builder.add_note' | t | json }},
+        "approximate": {{ 'builder.approximate' | t | json }},
+        "set_in": {{ 'builder.set_in' | t | json }},
+        "diamond": {{ 'builder.diamond' | t | json }},
+        "empty_settings": {{ 'builder.empty_settings' | t | json }},
+        "empty_stones": {{ 'builder.empty_stones' | t | json }},
+        "no_settings_fit": {{ 'builder.no_settings_fit' | t | json }},
+        "no_settings_shape": {{ 'builder.no_settings_shape' | t | json }},
+        "no_stones_fit": {{ 'builder.no_stones_fit' | t | json }},
+        "no_stones_match": {{ 'builder.no_stones_match' | t | json }},
+        "choose_another_stone": {{ 'builder.choose_another_stone' | t | json }},
+        "choose_another_setting": {{ 'builder.choose_another_setting' | t | json }},
+        "show_all": {{ 'builder.show_all' | t | json }},
+        "error_load": {{ 'builder.error_load' | t | json }},
+        "retry": {{ 'builder.retry' | t | json }},
+        "error_add": {{ 'builder.error_add' | t | json }},
+        "error_in_cart": {{ 'builder.error_in_cart' | t | json }},
+        "error_setting_gone": {{ 'builder.error_setting_gone' | t | json }},
+        "error_stone_gone": {{ 'builder.error_stone_gone' | t | json }},
+        "error_no_fit": {{ 'builder.error_no_fit' | t | json }},
+        "editor_note": {{ 'builder.editor_note' | t | json }}
+      }
+    }
+  </script>
+</ring-builder>
+
+{% schema %}
+{
+  "name": "Ring builder",
+  "target": "section",
+  "stylesheet": "ring-builder.css",
+  "javascript": "ring-builder.js",
+  "enabled_on": {
+    "templates": [
+      "page",
+      "index"
+    ]
+  },
+  "settings": [
+    {
+      "type": "select",
+      "id": "start_with",
+      "label": "Customer starts with",
+      "options": [
+        {
+          "value": "choice",
+          "label": "Their own choice"
+        },
+        {
+          "value": "setting",
+          "label": "A setting"
+        },
+        {
+          "value": "stone",
+          "label": "A stone"
+        }
+      ],
+      "default": "choice",
+      "info": "A link ending in ?rb_start=setting or ?rb_start=stone always wins."
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Design your ring"
+    },
+    {
+      "type": "inline_richtext",
+      "id": "text",
+      "label": "Text",
+      "default": "Choose a setting and a diamond made for each other."
+    },
+    {
+      "type": "header",
+      "content": "Ring size"
+    },
+    {
+      "type": "text",
+      "id": "ring_sizes",
+      "label": "Ring sizes",
+      "default": "5, 6, 7, 8, 9, 10",
+      "info": "Asked for when a setting has no size option of its own. Separate with commas. The chosen size is saved on the order."
+    },
+    {
+      "type": "url",
+      "id": "size_guide",
+      "label": "Size guide link"
+    },
+    {
+      "type": "header",
+      "content": "After adding to cart"
+    },
+    {
+      "type": "select",
+      "id": "after_add",
+      "label": "Go to",
+      "options": [
+        {
+          "value": "cart",
+          "label": "Cart"
+        },
+        {
+          "value": "checkout",
+          "label": "Checkout"
+        }
+      ],
+      "default": "cart"
+    },
+    {
+      "type": "header",
+      "content": "Style"
+    },
+    {
+      "type": "color",
+      "id": "accent",
+      "label": "Button colour",
+      "default": "#1c1c1c"
+    },
+    {
+      "type": "color",
+      "id": "on_accent",
+      "label": "Button text",
+      "default": "#ffffff"
+    },
+    {
+      "type": "range",
+      "id": "radius",
+      "label": "Button corners",
+      "min": 0,
+      "max": 30,
+      "step": 2,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "width",
+      "label": "Widest size",
+      "min": 1000,
+      "max": 1800,
+      "step": 50,
+      "unit": "px",
+      "default": 1400
+    },
+    {
+      "type": "header",
+      "content": "Advanced"
+    },
+    {
+      "type": "text",
+      "id": "proxy",
+      "label": "App address",
+      "default": "/apps/ring-builder",
+      "info": "Change this only if you changed the app proxy address in your store's app settings."
+    }
+  ]
+}
+{% endschema %}

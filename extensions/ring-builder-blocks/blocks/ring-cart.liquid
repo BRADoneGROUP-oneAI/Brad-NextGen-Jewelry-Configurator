@@ -1,0 +1,15 @@
+{%- comment -%} Only loads a script. See assets/ring-cart.js. {%- endcomment -%}
+
+{% schema %}
+{
+  "name": "Keep rings together",
+  "target": "body",
+  "javascript": "ring-cart.js",
+  "settings": [
+    {
+      "type": "paragraph",
+      "content": "When a shopper removes a diamond or changes its quantity in the cart, its setting changes too. Keep this on."
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,23 @@
+query Input {
+  cart {
+    lines {
+      quantity
+      ringId: attribute(key: "_ring_id") {
+        value
+      }
+      merchandise {
+        __typename
+        ... on ProductVariant {
+          product {
+            setting: metafield(namespace: "$app", key: "ring_setting") {
+              jsonValue
+            }
+            stone: metafield(namespace: "$app", key: "ring_stone") {
+              jsonValue
+            }
+          }
+        }
+      }
+    }
+  }
+}

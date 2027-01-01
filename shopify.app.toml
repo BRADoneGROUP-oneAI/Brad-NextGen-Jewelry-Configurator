@@ -1,0 +1,46 @@
+# Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
+
+client_id = "5a1c8c5f938d7e224926597c29b5bc7a"
+name = "BRAD NEXTGEN Ring Builder"
+# Replace with the app's hosting address before the first deploy. `shopify app
+# dev` uses its own temporary address.
+application_url = "https://example.com"
+embedded = true
+
+[build]
+automatically_update_urls_on_dev = true
+
+[access_scopes]
+# write_products: ring prices, and a product for each diamond that is bought
+# write_inventory, read_locations: stock for those diamonds
+# write_publications: show those diamonds in the online store
+# write_validations: the checkout rule that keeps each ring complete
+# write_app_proxy: diamond search on the storefront
+scopes = "read_locations,write_app_proxy,write_inventory,write_products,write_publications,write_validations"
+
+[app_proxy]
+url = "/proxy"
+prefix = "apps"
+subpath = "ring-builder"
+
+[webhooks]
+api_version = "2026-07"
+
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/app/uninstalled"
+  topics = [ "app/uninstalled" ]
+
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/app/scopes_update"
+  topics = [ "app/scopes_update" ]
+
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/products"
+  topics = [ "products/update", "products/delete" ]
+
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/compliance"
+  compliance_topics = [ "customers/data_request", "customers/redact", "shop/redact" ]
+
+[auth]
+redirect_urls = [ "https://example.com/auth/callback" ]

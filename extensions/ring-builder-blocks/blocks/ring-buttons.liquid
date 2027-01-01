@@ -1,0 +1,81 @@
+{%- assign builder_url = block.settings.page.url -%}
+{%- if builder_url != blank or request.design_mode -%}
+  <div
+    class="rb-buttons"
+    style="--rb-accent-setting: {{ block.settings.accent }}; --rb-on-accent-setting: {{ block.settings.on_accent }}; --rb-radius: {{ block.settings.radius }}px; --rb-align: {{ block.settings.align }}"
+    {{ block.shopify_attributes }}
+  >
+    <a class="is-filled" href="{{ builder_url | default: '#' }}?rb_start=setting">{{ block.settings.setting_label | escape }}</a>
+    <a href="{{ builder_url | default: '#' }}?rb_start=stone">{{ block.settings.stone_label | escape }}</a>
+  </div>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Ring builder buttons",
+  "target": "section",
+  "stylesheet": "ring-builder.css",
+  "settings": [
+    {
+      "type": "page",
+      "id": "page",
+      "label": "Ring builder page",
+      "info": "The page that has the Ring builder block."
+    },
+    {
+      "type": "text",
+      "id": "setting_label",
+      "label": "First button",
+      "default": "Start with a setting"
+    },
+    {
+      "type": "text",
+      "id": "stone_label",
+      "label": "Second button",
+      "default": "Start with a stone"
+    },
+    {
+      "type": "select",
+      "id": "align",
+      "label": "Position",
+      "options": [
+        {
+          "value": "flex-start",
+          "label": "Left"
+        },
+        {
+          "value": "center",
+          "label": "Centre"
+        },
+        {
+          "value": "flex-end",
+          "label": "Right"
+        }
+      ],
+      "default": "center"
+    },
+    {
+      "type": "color",
+      "id": "accent",
+      "label": "Button colour",
+      "default": "#1c1c1c"
+    },
+    {
+      "type": "color",
+      "id": "on_accent",
+      "label": "Button text",
+      "default": "#ffffff"
+    },
+    {
+      "type": "range",
+      "id": "radius",
+      "label": "Button corners",
+      "min": 0,
+      "max": 30,
+      "step": 2,
+      "unit": "px",
+      "default": 0
+    }
+  ]
+}
+{% endschema %}

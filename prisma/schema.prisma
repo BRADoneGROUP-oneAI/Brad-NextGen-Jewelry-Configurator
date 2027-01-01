@@ -1,0 +1,166 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Postgres. DATABASE_URL is the pooled connection the app uses; DIRECT_URL is
+// the direct one, used by migrations.
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Session {
+  id                  String    @id
+  shop                String
+  state               String
+  isOnline            Boolean   @default(false)
+  scope               String?
+  expires             DateTime?
+  accessToken         String
+  userId              BigInt?
+  firstName           String?
+  lastName            String?
+  email               String?
+  accountOwner        Boolean   @default(false)
+  locale              String?
+  collaborator        Boolean?  @default(false)
+  emailVerified       Boolean?  @default(false)
+  refreshToken        String?
+  refreshTokenExpires DateTime?
+
+  @@index([shop])
+}
+
+// One row per store.
+model Shop {
+  shop           String    @id
+  shopGid        String?
+  name           String?
+  currency       String
+  timezone       String    @default("UTC")
+  settings       Json
+  // Rates used in the last update, such as { "gold24": 12775, "gold18": 9581 }
+  rates          Json
+  ratesUpdatedAt DateTime?
+  nextRunAt      DateTime?
+  // Why automatic updates are waiting for the merchant
+  pausedReason   String?
+  // { at, updated, failed, message }
+  lastRun        Json?
+  // Only one update runs per store at a time
+  lockedUntil    DateTime?
+  plan           String?
+  planCheckedAt  DateTime?
+  uninstalledAt  DateTime?
+  // Setup guide: pricing was checked, and the storefront block has loaded
+  pricingSavedAt DateTime?
+  blockSeenAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([nextRunAt])
+}
+
+// Saved live rates, shared by every store.
+model RateSnapshot {
+  id         Int      @id @default(autoincrement())
+  base       String
+  metals     Json
+  currencies Json
+  ratesAt    DateTime
+  fetchedAt  DateTime @default(now())
+
+  @@index([fetchedAt])
+}
+
+// A product the merchant offers as a ring setting.
+model Ring {
+  shop         String
+  productId    String
+  handle       String
+  title        String
+  image        String?
+  image2       String?
+  // Switched on by the merchant
+  visible      Boolean  @default(true)
+  // Published on the online store with something in stock
+  sellable     Boolean  @default(false)
+  // Has everything it needs, so shoppers can see it
+  ready        Boolean  @default(false)
+  problem      String?
+  shapes       String[]
+  minCarat     Float?
+  maxCarat     Float?
+  // "formula": this app sets the price. "shopify": it never touches it.
+  priceMode    String   @default("formula")
+  baseSize     Float?
+  gramsPerSize Float?
+  minPrice     Float    @default(0)
+  maxPrice     Float    @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  variants     RingVariant[]
+
+  @@id([shop, productId])
+  @@index([shop, ready, visible, sellable])
+  @@index([shop, handle])
+}
+
+model RingVariant {
+  shop       String
+  variantId  String
+  productId  String
+  ring       Ring    @relation(fields: [shop, productId], references: [shop, productId], onDelete: Cascade)
+  title      String
+  options    Json
+  position   Int     @default(0)
+  price      Float
+  available  Boolean @default(true)
+  metal      String?
+  weight     Float?
+  making     Float?
+  sideStones Float?
+  // The rows behind the price, shown to shoppers when the merchant allows it
+  breakdown  Json?
+
+  @@id([shop, variantId])
+  @@index([shop, productId])
+}
+
+model Diamond {
+  id             Int       @id @default(autoincrement())
+  shop           String
+  sku            String
+  origin         String
+  shape          String
+  carat          Float
+  color          String
+  clarity        String
+  cut            String    @default("")
+  lab            String    @default("")
+  certificate    String    @default("")
+  certificateUrl String    @default("")
+  image          String    @default("")
+  cost           Float
+  // What shoppers pay: cost, markup and tax
+  price          Float
+  // Blank means made to order
+  quantity       Int?
+  visible        Boolean   @default(true)
+  // Sold through Shopify. Stays sold until the merchant edits it by hand.
+  soldAt         DateTime?
+  // The Shopify product, made the first time a shopper adds the diamond
+  productId      String?
+  variantId      String?
+  // The price or stock changed since the product was last saved
+  outOfDate      Boolean   @default(false)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@unique([shop, sku])
+  @@index([shop, visible, shape, carat])
+  @@index([shop, visible, price])
+  @@index([shop, productId])
+  @@index([shop, outOfDate])
+}
