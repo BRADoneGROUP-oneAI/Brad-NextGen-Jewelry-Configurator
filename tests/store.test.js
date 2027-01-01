@@ -136,6 +136,7 @@ test("adding a ring reads every variant and its metal", async () => {
     ring.variants.map(({ metal }) => metal),
     ["gold18", "gold18", "platinum"],
   );
+  assert.equal(ring.priceMode, "shopify");
   assert.equal(ring.ready, false);
   assert.match(ring.problem, /shapes/);
   assert.deepEqual(

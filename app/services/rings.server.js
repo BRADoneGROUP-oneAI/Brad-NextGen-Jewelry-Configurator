@@ -134,7 +134,15 @@ export async function syncRing({ shop, gql, productId, create = false }) {
   if (create)
     await db.ring.upsert({
       where: key,
-      create: { shop, productId, shapes: [], ...details },
+      // Starts on the Shopify price, so adding a ring never changes what another
+      // app, such as a gold rate app, has set
+      create: {
+        shop,
+        productId,
+        shapes: [],
+        priceMode: "shopify",
+        ...details,
+      },
       update: details,
     });
   else {

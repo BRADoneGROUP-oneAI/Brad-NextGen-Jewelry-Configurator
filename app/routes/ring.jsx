@@ -199,10 +199,10 @@ export default function Ring() {
                   name="priceMode"
                   value={ring.priceMode}
                 >
+                  <s-option value="shopify">Use the price in Shopify</s-option>
                   <s-option value="formula">
                     From the live gold rate, metal weight and making charges
                   </s-option>
-                  <s-option value="shopify">Use the price in Shopify</s-option>
                 </Select>
                 {mode === "shopify" ? (
                   <s-text color="subdued">

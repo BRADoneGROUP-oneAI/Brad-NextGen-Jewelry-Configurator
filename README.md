@@ -20,7 +20,7 @@ A Shopify app for jewellers who make rings to order. Shoppers pair a ring settin
 - A diamond becomes a Shopify product only when a shopper first adds it. It is unlisted, so it stays out of search and collections.
 - From then on Shopify's stock is the truth. An import never puts a sold diamond back on sale; editing it by hand does.
 - Price updates stop and wait for the merchant if a rate moves more than 10%, and skip if rates are over 24 hours old.
-- Rings set to "Use the price in Shopify" are never repriced. Use that when another app, such as a gold rate app, already prices them.
+- New rings use their Shopify price, which this app never changes, so a gold rate app can keep it up to date. A ring can be switched to live pricing by this app instead; only those rings need METALFLOW_API_KEY.
 - No customer or order data is stored.
 
 ## Run it
@@ -39,5 +39,5 @@ npm run dev             # the Shopify CLI supplies the app's secret
 ## Before going live
 
 1. Host it (the Dockerfile works on Railway) and set every variable in `.env.example`.
-2. Put the hosting address in `shopify.app.toml` in place of `https://example.com`, then run `npm run deploy`.
+2. Check that the address in `shopify.app.toml` is the hosting address, then run `npm run deploy`.
 3. In the Partner Dashboard, create plans with the handles `starter` and `growth`, then set the four billing variables. Until then every store gets the Growth limits for free.

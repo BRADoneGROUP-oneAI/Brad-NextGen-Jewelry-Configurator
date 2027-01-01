@@ -13,25 +13,28 @@ import { inStock } from "../services/diamonds.server";
 export const loader = async ({ request }) => {
   const { shop, gql } = await appContext(request);
   const where = { shop: shop.shop };
-  const [rings, liveRings, diamonds, rates, rule] = await Promise.all([
-    db.ring.count({ where }),
-    db.ring.count({
-      where: { ...where, ready: true, visible: true, sellable: true },
-    }),
-    db.diamond.count({ where: { ...where, visible: true, ...inStock } }),
-    currentRates(shop),
-    // A hiccup here must not take down the whole page
-    ruleIsOn(gql).catch((error) => {
-      console.error("Checkout rule:", error);
-      return null;
-    }),
-  ]);
+  const [rings, liveRings, pricedHere, diamonds, rates, rule] =
+    await Promise.all([
+      db.ring.count({ where }),
+      db.ring.count({
+        where: { ...where, ready: true, visible: true, sellable: true },
+      }),
+      db.ring.count({ where: { ...where, priceMode: "formula" } }),
+      db.diamond.count({ where: { ...where, visible: true, ...inStock } }),
+      currentRates(shop),
+      // A hiccup here must not take down the whole page
+      ruleIsOn(gql).catch((error) => {
+        console.error("Checkout rule:", error);
+        return null;
+      }),
+    ]);
   return {
     store: shop.shop,
     apiKey: process.env.SHOPIFY_API_KEY || "",
     currency: shop.currency,
     rings,
     liveRings,
+    pricedHere,
     diamonds,
     rule,
     rates: Object.entries(rates).map(([key, rate]) => ({
@@ -86,7 +89,7 @@ export default function Home() {
     {
       done: data.pricingSaved,
       title: "Check your pricing",
-      text: "Choose where gold rates come from, and set your making charges and tax.",
+      text: "Set your diamond markup and tax. If this app prices your rings too, set your gold rate and making charges.",
       action: <s-button href="/app/pricing">Open pricing</s-button>,
     },
     {
@@ -209,7 +212,12 @@ export default function Home() {
 
       <s-section heading="Prices">
         <s-stack gap="base">
-          {data.rates.length ? (
+          {!data.pricedHere ? (
+            <s-text color="subdued">
+              Your rings use their Shopify prices, so they follow any app that
+              updates those. This app prices only your diamonds.
+            </s-text>
+          ) : data.rates.length ? (
             <s-grid
               gridTemplateColumns="repeat(auto-fit, minmax(130px, 1fr))"
               gap="base"
